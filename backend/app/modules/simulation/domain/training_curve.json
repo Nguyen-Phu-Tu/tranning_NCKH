@@ -1,0 +1,502 @@
+[
+  {
+    "episode": 20,
+    "avg_reward": -26.01625,
+    "avg_wait_time": 19.511999999999997
+  },
+  {
+    "episode": 40,
+    "avg_reward": -29.9935,
+    "avg_wait_time": 19.717499999999994
+  },
+  {
+    "episode": 60,
+    "avg_reward": -23.443,
+    "avg_wait_time": 20.169
+  },
+  {
+    "episode": 80,
+    "avg_reward": -20.994,
+    "avg_wait_time": 16.452
+  },
+  {
+    "episode": 100,
+    "avg_reward": -25.6435,
+    "avg_wait_time": 19.673999999999996
+  },
+  {
+    "episode": 120,
+    "avg_reward": -30.79225,
+    "avg_wait_time": 22.033500000000004
+  },
+  {
+    "episode": 140,
+    "avg_reward": -24.6875,
+    "avg_wait_time": 19.278499999999998
+  },
+  {
+    "episode": 160,
+    "avg_reward": -29.57125,
+    "avg_wait_time": 22.0905
+  },
+  {
+    "episode": 180,
+    "avg_reward": -30.83,
+    "avg_wait_time": 21.935
+  },
+  {
+    "episode": 200,
+    "avg_reward": -28.4055,
+    "avg_wait_time": 21.038500000000003
+  },
+  {
+    "episode": 220,
+    "avg_reward": -30.702,
+    "avg_wait_time": 22.0425
+  },
+  {
+    "episode": 240,
+    "avg_reward": -29.3195,
+    "avg_wait_time": 22.060499999999998
+  },
+  {
+    "episode": 260,
+    "avg_reward": -27.55625,
+    "avg_wait_time": 22.285
+  },
+  {
+    "episode": 280,
+    "avg_reward": -21.96025,
+    "avg_wait_time": 17.551499999999997
+  },
+  {
+    "episode": 300,
+    "avg_reward": -29.95825,
+    "avg_wait_time": 23.071499999999993
+  },
+  {
+    "episode": 320,
+    "avg_reward": -33.62925,
+    "avg_wait_time": 21.31900000000001
+  },
+  {
+    "episode": 340,
+    "avg_reward": -23.67625,
+    "avg_wait_time": 16.548000000000002
+  },
+  {
+    "episode": 360,
+    "avg_reward": -27.81075,
+    "avg_wait_time": 19.883000000000003
+  },
+  {
+    "episode": 380,
+    "avg_reward": -27.7505,
+    "avg_wait_time": 19.466500000000003
+  },
+  {
+    "episode": 400,
+    "avg_reward": -25.36975,
+    "avg_wait_time": 19.011
+  },
+  {
+    "episode": 420,
+    "avg_reward": -27.29925,
+    "avg_wait_time": 20.193499999999993
+  },
+  {
+    "episode": 440,
+    "avg_reward": -25.687,
+    "avg_wait_time": 19.252
+  },
+  {
+    "episode": 460,
+    "avg_reward": -28.33725,
+    "avg_wait_time": 20.929000000000002
+  },
+  {
+    "episode": 480,
+    "avg_reward": -34.07875,
+    "avg_wait_time": 24.104499999999994
+  },
+  {
+    "episode": 500,
+    "avg_reward": -29.16025,
+    "avg_wait_time": 20.4795
+  },
+  {
+    "episode": 520,
+    "avg_reward": -33.6715,
+    "avg_wait_time": 21.970499999999998
+  },
+  {
+    "episode": 540,
+    "avg_reward": -26.22,
+    "avg_wait_time": 18.683
+  },
+  {
+    "episode": 560,
+    "avg_reward": -30.10825,
+    "avg_wait_time": 21.731500000000004
+  },
+  {
+    "episode": 580,
+    "avg_reward": -26.2945,
+    "avg_wait_time": 19.734500000000004
+  },
+  {
+    "episode": 600,
+    "avg_reward": -21.33575,
+    "avg_wait_time": 15.1715
+  },
+  {
+    "episode": 620,
+    "avg_reward": -34.655,
+    "avg_wait_time": 22.048000000000002
+  },
+  {
+    "episode": 640,
+    "avg_reward": -20.2045,
+    "avg_wait_time": 16.5645
+  },
+  {
+    "episode": 660,
+    "avg_reward": -31.6655,
+    "avg_wait_time": 22.496000000000002
+  },
+  {
+    "episode": 680,
+    "avg_reward": -35.84725,
+    "avg_wait_time": 24.622000000000003
+  },
+  {
+    "episode": 700,
+    "avg_reward": -23.0125,
+    "avg_wait_time": 17.123
+  },
+  {
+    "episode": 720,
+    "avg_reward": -27.6315,
+    "avg_wait_time": 20.192
+  },
+  {
+    "episode": 740,
+    "avg_reward": -21.5685,
+    "avg_wait_time": 16.6825
+  },
+  {
+    "episode": 760,
+    "avg_reward": -25.03525,
+    "avg_wait_time": 19.759999999999998
+  },
+  {
+    "episode": 780,
+    "avg_reward": -20.19175,
+    "avg_wait_time": 15.560999999999998
+  },
+  {
+    "episode": 800,
+    "avg_reward": -24.29175,
+    "avg_wait_time": 18.574500000000004
+  },
+  {
+    "episode": 820,
+    "avg_reward": -26.9375,
+    "avg_wait_time": 20.147499999999997
+  },
+  {
+    "episode": 840,
+    "avg_reward": -22.63075,
+    "avg_wait_time": 18.019999999999996
+  },
+  {
+    "episode": 860,
+    "avg_reward": -27.97925,
+    "avg_wait_time": 20.8375
+  },
+  {
+    "episode": 880,
+    "avg_reward": -19.227,
+    "avg_wait_time": 14.211500000000001
+  },
+  {
+    "episode": 900,
+    "avg_reward": -30.813,
+    "avg_wait_time": 22.1165
+  },
+  {
+    "episode": 920,
+    "avg_reward": -23.804,
+    "avg_wait_time": 17.577499999999997
+  },
+  {
+    "episode": 940,
+    "avg_reward": -21.809,
+    "avg_wait_time": 18.596999999999998
+  },
+  {
+    "episode": 960,
+    "avg_reward": -17.93075,
+    "avg_wait_time": 14.5555
+  },
+  {
+    "episode": 980,
+    "avg_reward": -29.49325,
+    "avg_wait_time": 21.6405
+  },
+  {
+    "episode": 1000,
+    "avg_reward": -26.35025,
+    "avg_wait_time": 18.496
+  },
+  {
+    "episode": 1020,
+    "avg_reward": -26.971,
+    "avg_wait_time": 20.2885
+  },
+  {
+    "episode": 1040,
+    "avg_reward": -20.64025,
+    "avg_wait_time": 16.673499999999997
+  },
+  {
+    "episode": 1060,
+    "avg_reward": -28.26925,
+    "avg_wait_time": 19.154999999999994
+  },
+  {
+    "episode": 1080,
+    "avg_reward": -25.08325,
+    "avg_wait_time": 18.7265
+  },
+  {
+    "episode": 1100,
+    "avg_reward": -28.63625,
+    "avg_wait_time": 21.0395
+  },
+  {
+    "episode": 1120,
+    "avg_reward": -24.11325,
+    "avg_wait_time": 16.801499999999997
+  },
+  {
+    "episode": 1140,
+    "avg_reward": -20.78325,
+    "avg_wait_time": 15.459999999999999
+  },
+  {
+    "episode": 1160,
+    "avg_reward": -21.0305,
+    "avg_wait_time": 16.0935
+  },
+  {
+    "episode": 1180,
+    "avg_reward": -19.04625,
+    "avg_wait_time": 14.574999999999998
+  },
+  {
+    "episode": 1200,
+    "avg_reward": -28.122,
+    "avg_wait_time": 19.173
+  },
+  {
+    "episode": 1220,
+    "avg_reward": -17.61375,
+    "avg_wait_time": 13.764499999999998
+  },
+  {
+    "episode": 1240,
+    "avg_reward": -30.41275,
+    "avg_wait_time": 21.225
+  },
+  {
+    "episode": 1260,
+    "avg_reward": -26.4445,
+    "avg_wait_time": 17.531499999999998
+  },
+  {
+    "episode": 1280,
+    "avg_reward": -23.35275,
+    "avg_wait_time": 16.634500000000003
+  },
+  {
+    "episode": 1300,
+    "avg_reward": -26.73,
+    "avg_wait_time": 17.162
+  },
+  {
+    "episode": 1320,
+    "avg_reward": -22.531,
+    "avg_wait_time": 16.736
+  },
+  {
+    "episode": 1340,
+    "avg_reward": -25.22525,
+    "avg_wait_time": 17.522
+  },
+  {
+    "episode": 1360,
+    "avg_reward": -20.263,
+    "avg_wait_time": 14.524500000000003
+  },
+  {
+    "episode": 1380,
+    "avg_reward": -20.96375,
+    "avg_wait_time": 14.403999999999996
+  },
+  {
+    "episode": 1400,
+    "avg_reward": -15.30575,
+    "avg_wait_time": 11.5755
+  },
+  {
+    "episode": 1420,
+    "avg_reward": -19.239,
+    "avg_wait_time": 13.740999999999996
+  },
+  {
+    "episode": 1440,
+    "avg_reward": -25.16425,
+    "avg_wait_time": 16.961
+  },
+  {
+    "episode": 1460,
+    "avg_reward": -24.81475,
+    "avg_wait_time": 15.809999999999999
+  },
+  {
+    "episode": 1480,
+    "avg_reward": -22.09175,
+    "avg_wait_time": 15.417499999999999
+  },
+  {
+    "episode": 1500,
+    "avg_reward": -20.15475,
+    "avg_wait_time": 14.371500000000001
+  },
+  {
+    "episode": 1520,
+    "avg_reward": -17.9995,
+    "avg_wait_time": 11.893000000000002
+  },
+  {
+    "episode": 1540,
+    "avg_reward": -10.94425,
+    "avg_wait_time": 8.834999999999999
+  },
+  {
+    "episode": 1560,
+    "avg_reward": -15.7395,
+    "avg_wait_time": 11.7265
+  },
+  {
+    "episode": 1580,
+    "avg_reward": -11.71,
+    "avg_wait_time": 9.087
+  },
+  {
+    "episode": 1600,
+    "avg_reward": -23.96125,
+    "avg_wait_time": 15.386499999999998
+  },
+  {
+    "episode": 1620,
+    "avg_reward": -18.46875,
+    "avg_wait_time": 13.770500000000002
+  },
+  {
+    "episode": 1640,
+    "avg_reward": -16.66025,
+    "avg_wait_time": 13.235499999999998
+  },
+  {
+    "episode": 1660,
+    "avg_reward": -19.01675,
+    "avg_wait_time": 13.422
+  },
+  {
+    "episode": 1680,
+    "avg_reward": -23.38925,
+    "avg_wait_time": 15.427500000000004
+  },
+  {
+    "episode": 1700,
+    "avg_reward": -18.3255,
+    "avg_wait_time": 12.95
+  },
+  {
+    "episode": 1720,
+    "avg_reward": -18.83725,
+    "avg_wait_time": 12.206499999999998
+  },
+  {
+    "episode": 1740,
+    "avg_reward": -18.9975,
+    "avg_wait_time": 12.247000000000002
+  },
+  {
+    "episode": 1760,
+    "avg_reward": -21.60975,
+    "avg_wait_time": 13.498500000000002
+  },
+  {
+    "episode": 1780,
+    "avg_reward": -17.402,
+    "avg_wait_time": 11.898499999999999
+  },
+  {
+    "episode": 1800,
+    "avg_reward": -17.67025,
+    "avg_wait_time": 11.899999999999999
+  },
+  {
+    "episode": 1820,
+    "avg_reward": -13.916,
+    "avg_wait_time": 9.223
+  },
+  {
+    "episode": 1840,
+    "avg_reward": -15.7565,
+    "avg_wait_time": 10.044500000000001
+  },
+  {
+    "episode": 1860,
+    "avg_reward": -15.6565,
+    "avg_wait_time": 10.485000000000001
+  },
+  {
+    "episode": 1880,
+    "avg_reward": -18.1965,
+    "avg_wait_time": 11.4885
+  },
+  {
+    "episode": 1900,
+    "avg_reward": -19.1935,
+    "avg_wait_time": 12.006499999999999
+  },
+  {
+    "episode": 1920,
+    "avg_reward": -12.5325,
+    "avg_wait_time": 8.633
+  },
+  {
+    "episode": 1940,
+    "avg_reward": -11.845,
+    "avg_wait_time": 8.188
+  },
+  {
+    "episode": 1960,
+    "avg_reward": -12.42475,
+    "avg_wait_time": 8.5685
+  },
+  {
+    "episode": 1980,
+    "avg_reward": -11.9075,
+    "avg_wait_time": 8.1085
+  },
+  {
+    "episode": 2000,
+    "avg_reward": -13.32925,
+    "avg_wait_time": 8.746500000000001
+  }
+]
