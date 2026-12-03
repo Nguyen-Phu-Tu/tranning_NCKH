@@ -1,0 +1,202 @@
+{
+  "algorithm": "Tabular Q-Learning",
+  "model_version": "q2-c61cb99373fc",
+  "sha256": "c61cb99373fc45a4240afad6fc8138c0780317aa755239c98857bf01c4058497",
+  "state_version": "axis-queue-phase-time-v2",
+  "state_count": 576,
+  "action_count": 2,
+  "environment": {
+    "min_green": 5,
+    "max_green": 30,
+    "yellow_duration": 2,
+    "cars_per_step": 1,
+    "queue_limit": 50,
+    "seconds_per_step": 1
+  },
+  "training": {
+    "episodes": 1600,
+    "steps": 200,
+    "alpha": 0.1,
+    "gamma": 0.95,
+    "epsilon_start": 1.0,
+    "epsilon_end": 0.05,
+    "decay": 0.8,
+    "seed": 42,
+    "switch": 2.0,
+    "drop": 0.0,
+    "starvation": 0.0,
+    "legacy": false,
+    "max_green": 30
+  },
+  "selected_episode": 800,
+  "training_scenarios": [
+    "low",
+    "normal",
+    "peak",
+    "ns",
+    "ew",
+    "asymmetric",
+    "overload"
+  ],
+  "validation_cost": 9.378407021146783,
+  "selected_trial": "queue-switch",
+  "fixed_green": 15,
+  "fixed_validation": {
+    "8": 13.16024514903446,
+    "15": 12.157047619047619,
+    "24": 14.016761904761905
+  },
+  "trials": {
+    "state-ablation": {
+      "config": {
+        "episodes": 1600,
+        "steps": 200,
+        "alpha": 0.1,
+        "gamma": 0.95,
+        "epsilon_start": 1.0,
+        "epsilon_end": 0.05,
+        "decay": 0.8,
+        "seed": 42,
+        "switch": 2.0,
+        "drop": 0.0,
+        "starvation": 0.0,
+        "legacy": true,
+        "max_green": 30
+      },
+      "checkpoints": [
+        {
+          "episode": 800,
+          "cost": 19.923575696572794,
+          "coverage": 0.9638671875
+        },
+        {
+          "episode": 1600,
+          "cost": 18.231521835687232,
+          "coverage": 0.9912109375
+        }
+      ],
+      "seconds": 5.27
+    },
+    "limit-ablation": {
+      "config": {
+        "episodes": 1600,
+        "steps": 200,
+        "alpha": 0.1,
+        "gamma": 0.95,
+        "epsilon_start": 1.0,
+        "epsilon_end": 0.05,
+        "decay": 0.8,
+        "seed": 42,
+        "switch": 2.0,
+        "drop": 0.0,
+        "starvation": 0.0,
+        "legacy": false,
+        "max_green": 201
+      },
+      "checkpoints": [
+        {
+          "episode": 800,
+          "cost": 15.201556777540217,
+          "coverage": 0.25
+        },
+        {
+          "episode": 1600,
+          "cost": 13.146102196808855,
+          "coverage": 0.25
+        }
+      ],
+      "seconds": 4.54
+    },
+    "queue-switch": {
+      "config": {
+        "episodes": 1600,
+        "steps": 200,
+        "alpha": 0.1,
+        "gamma": 0.95,
+        "epsilon_start": 1.0,
+        "epsilon_end": 0.05,
+        "decay": 0.8,
+        "seed": 42,
+        "switch": 2.0,
+        "drop": 0.0,
+        "starvation": 0.0,
+        "legacy": false,
+        "max_green": 30
+      },
+      "checkpoints": [
+        {
+          "episode": 800,
+          "cost": 9.378407021146783,
+          "coverage": 0.3020833333333333
+        },
+        {
+          "episode": 1600,
+          "cost": 14.175300959039555,
+          "coverage": 0.3663194444444444
+        }
+      ],
+      "seconds": 4.26
+    },
+    "drop": {
+      "config": {
+        "episodes": 1600,
+        "steps": 200,
+        "alpha": 0.1,
+        "gamma": 0.95,
+        "epsilon_start": 1.0,
+        "epsilon_end": 0.05,
+        "decay": 0.8,
+        "seed": 42,
+        "switch": 2.0,
+        "drop": 8.0,
+        "starvation": 0.0,
+        "legacy": false,
+        "max_green": 30
+      },
+      "checkpoints": [
+        {
+          "episode": 800,
+          "cost": 12.524884070704221,
+          "coverage": 0.3142361111111111
+        },
+        {
+          "episode": 1600,
+          "cost": 11.02640394185801,
+          "coverage": 0.3723958333333333
+        }
+      ],
+      "seconds": 5.86
+    },
+    "longer-horizon": {
+      "config": {
+        "episodes": 1600,
+        "steps": 200,
+        "alpha": 0.07,
+        "gamma": 0.98,
+        "epsilon_start": 1.0,
+        "epsilon_end": 0.05,
+        "decay": 0.8,
+        "seed": 42,
+        "switch": 2.0,
+        "drop": 8.0,
+        "starvation": 0.1,
+        "legacy": false,
+        "max_green": 30
+      },
+      "checkpoints": [
+        {
+          "episode": 800,
+          "cost": 14.581632700619641,
+          "coverage": 0.3038194444444444
+        },
+        {
+          "episode": 1600,
+          "cost": 10.165801660030029,
+          "coverage": 0.3706597222222222
+        }
+      ],
+      "seconds": 5.25
+    }
+  },
+  "curve_sha256": "d042e6b77f97f2c5eb2fa2df9e132bba297ed96013b11938f3c9b50f491f1468"
+}

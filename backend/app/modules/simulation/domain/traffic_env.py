@@ -1,6 +1,8 @@
 """Discrete-time simulation of a single four-way intersection."""
 
 from collections import deque
+from bisect import bisect_left
+from dataclasses import dataclass
 from enum import Enum
 from typing import Callable, TypedDict
 
@@ -9,6 +11,23 @@ import numpy as np
 
 DIRECTIONS = ("north", "south", "east", "west")
 QUEUE_LIMIT = 50
+STEP_SECONDS = 1
+MIN_GREEN = 5
+MAX_GREEN = 30
+YELLOW_DURATION = 2
+CARS_PER_STEP = 1
+STATE_VERSION = "axis-queue-phase-time-v2"
+BINS = (0, 1, 3, 7, 15)
+STATE_COUNT = (len(BINS) + 1) ** 2 * 4 * 4
+ACTION_COUNT = 2
+PHASE_INDEX = {phase: i for i, phase in enumerate(("NS_GREEN", "NS_YELLOW", "EW_GREEN", "EW_YELLOW"))}
+
+
+@dataclass(frozen=True)
+class RewardWeights:
+    switch: float = 2.0
+    drop: float = 0.0
+    starvation: float = 0.0
 
 
 class Phase(str, Enum):
@@ -36,16 +55,29 @@ class Metrics(TypedDict):
     avg_wait_time: float
     total_passed: int
     max_queue: int
+    max_wait_time: int
+    p95_wait_time: float
+    total_arrived: int
+    total_admitted: int
+    remaining_vehicles: int
+    dropped_vehicles: int
+    avg_queue_length: float
+    throughput: float
+    throughput_rate: float
+    drop_rate: float
+    phase_switches: int
 
 
 class TrafficIntersectionEnv:
     def __init__(
         self,
         arrival_rates: dict[str, float],
-        yellow_duration: int = 2,
-        min_green: int = 3,
-        cars_per_step: int = 1,
+        yellow_duration: int = YELLOW_DURATION,
+        min_green: int = MIN_GREEN,
+        cars_per_step: int = CARS_PER_STEP,
         seed: int | None = None,
+        max_green: int = MAX_GREEN,
+        reward_weights: RewardWeights = RewardWeights(),
     ) -> None:
         if set(arrival_rates) != set(DIRECTIONS):
             raise ValueError(f"arrival_rates must contain exactly {DIRECTIONS}")
@@ -55,6 +87,7 @@ class TrafficIntersectionEnv:
             ("yellow_duration", yellow_duration, 1),
             ("min_green", min_green, 0),
             ("cars_per_step", cars_per_step, 1),
+            ("max_green", max_green, max(1, min_green)),
         ):
             if not isinstance(value, int) or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}")
@@ -62,6 +95,8 @@ class TrafficIntersectionEnv:
         self._rng = np.random.default_rng(seed)
         self.yellow_duration = yellow_duration
         self.min_green = min_green
+        self.max_green = max_green
+        self.reward_weights = reward_weights
         self.cars_per_step = cars_per_step
         self.queues: dict[str, deque[int]] = {d: deque() for d in DIRECTIONS}
         self.phase = Phase.NS_GREEN
@@ -70,8 +105,10 @@ class TrafficIntersectionEnv:
         self._passed = 0
         self._departed_wait = 0
         self._max_queue = 0
+        self._waits: list[int] = []
+        self._arrived = self._dropped = self._switches = self._queue_sum = 0
 
-    def get_state(self) -> int:
+    def legacy_state(self) -> int:
         index = 0
         for direction in DIRECTIONS:
             size = len(self.queues[direction])
@@ -79,32 +116,66 @@ class TrafficIntersectionEnv:
             index = 4 * index + level
         return index + 256 * (self.phase in (Phase.EW_GREEN, Phase.EW_YELLOW))
 
+    def axis_queues(self) -> tuple[int, int]:
+        return (len(self.queues["north"]) + len(self.queues["south"]),
+                len(self.queues["east"]) + len(self.queues["west"]))
+
+    def get_state(self) -> int:
+        ns, ew = self.axis_queues()
+        timing = sum(self.time_in_phase >= t for t in (
+            self.min_green, (self.min_green + self.max_green) // 2, self.max_green
+        ))
+        queues = bisect_left(BINS, ns) * (len(BINS) + 1) + bisect_left(BINS, ew)
+        return (queues * 4 + PHASE_INDEX[self.phase]) * 4 + timing
+
+    def valid_actions(self) -> tuple[int, ...]:
+        if self.phase not in GREEN_LANES or self.time_in_phase < self.min_green:
+            return (0,)
+        if self.time_in_phase >= self.max_green:
+            return (1,)
+        return (0, 1)
+
     def step(self, action: int) -> tuple[int, float, Frame]:
         """Return the next decision state, reward, and frame for the elapsed step."""
         if action not in (0, 1):
             raise ValueError("action must be 0 (hold) or 1 (switch)")
         switched = (
-            action == 1 and self.phase in GREEN_LANES
+            (action == 1 or self.time_in_phase >= self.max_green) and self.phase in GREEN_LANES
             and self.time_in_phase >= self.min_green
         )
         if switched:
+            self._switches += 1
             self.phase = NEXT_PHASE[self.phase]
             self.time_in_phase = 0
 
         arrivals = self._rng.random(len(DIRECTIONS)) < self._rates
+        dropped = 0
         for direction, arrived in zip(DIRECTIONS, arrivals):
             queue = self.queues[direction]
-            if arrived and len(queue) < QUEUE_LIMIT:
-                queue.append(self.current_step)
+            if arrived:
+                self._arrived += 1
+                if len(queue) < QUEUE_LIMIT:
+                    queue.append(self.current_step)
+                else:
+                    dropped += 1
+        self._dropped += dropped
         for direction in GREEN_LANES.get(self.phase, ()):
             queue = self.queues[direction]
             for _ in range(min(self.cars_per_step, len(queue))):
-                self._departed_wait += self.current_step - queue.popleft()
+                wait = self.current_step - queue.popleft()
+                self._waits.append(wait)
+                self._departed_wait += wait
                 self._passed += 1
 
         sizes = {d: len(self.queues[d]) for d in DIRECTIONS}
         frame: Frame = {"phase": self.phase.value, "queues": sizes}
-        reward = -float(sum(sizes.values())) - (2.0 if switched else 0.0)
+        waiting = sum(sizes.values())
+        self._queue_sum += waiting
+        weights = self.reward_weights
+        reward = -float(waiting) - weights.switch * switched - weights.drop * dropped
+        if weights.starvation:
+            oldest = max((self.current_step + 1 - q[0] for q in self.queues.values() if q), default=0)
+            reward -= weights.starvation * max(0, oldest - self.max_green)
         self._max_queue = max(self._max_queue, max(sizes.values()))
         self.current_step += 1
         self.time_in_phase += 1
@@ -115,13 +186,21 @@ class TrafficIntersectionEnv:
 
     def get_metrics(self) -> Metrics:
         waiting = sum(len(queue) for queue in self.queues.values())
-        pending_wait = sum(
+        pending = [
             self.current_step - arrival for queue in self.queues.values() for arrival in queue
-        )
+        ]
         admitted = self._passed + waiting
-        mean = (self._departed_wait + pending_wait) / admitted if admitted else 0.0
+        waits = self._waits + pending
+        mean = (self._departed_wait + sum(pending)) / admitted if admitted else 0.0
         return {"avg_wait_time": round(mean, 2), "total_passed": self._passed,
-                "max_queue": self._max_queue}
+                "max_queue": self._max_queue, "max_wait_time": max(waits, default=0),
+                "p95_wait_time": round(float(np.percentile(waits, 95)), 2) if waits else 0.0,
+                "total_arrived": self._arrived, "total_admitted": admitted,
+                "remaining_vehicles": waiting, "dropped_vehicles": self._dropped,
+                "avg_queue_length": self._queue_sum / max(1, self.current_step),
+                "throughput": self._passed / max(1, self.current_step * STEP_SECONDS),
+                "throughput_rate": self._passed / max(1, self._arrived),
+                "drop_rate": self._dropped / max(1, self._arrived), "phase_switches": self._switches}
 
     def run(self, steps: int, choose_action: Callable[[int], int]) -> tuple[Metrics, list[Frame]]:
         if steps < 0:

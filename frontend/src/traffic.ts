@@ -3,10 +3,13 @@ import type { ArrivalRates, Direction } from './types/simulation'
 export const directions: Direction[] = ['north', 'south', 'east', 'west']
 export const directionNames = { north: 'Bắc', south: 'Nam', east: 'Đông', west: 'Tây' }
 export const presets = [
-  { name: 'Giờ bình thường', rates: { north: .20, south: .20, east: .20, west: .20 } },
+  { name: 'Giờ bình thường', rates: { north: .25, south: .25, east: .25, west: .25 } },
   { name: 'Cao điểm đều', rates: { north: .40, south: .40, east: .40, west: .40 } },
   { name: 'Lệch Bắc – Nam', rates: { north: .45, south: .45, east: .10, west: .10 } },
   { name: 'Lệch Đông – Tây', rates: { north: .10, south: .10, east: .45, west: .45 } },
+  { name: 'Lưu lượng thấp', rates: { north: .10, south: .10, east: .10, west: .10 } },
+  { name: 'Bất đối xứng', rates: { north: .50, south: .20, east: .35, west: .10 } },
+  { name: 'Quá tải', rates: { north: .60, south: .60, east: .60, west: .60 } },
 ]
 export const sumQueues = (q: ArrivalRates) => q.north + q.south + q.east + q.west
 export const formatNumber = (n: number, digits = 1) =>

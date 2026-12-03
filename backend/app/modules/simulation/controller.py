@@ -13,12 +13,29 @@ from .schemas import (
     SimulationCreateRequest,
     SimulationRunResponse,
     TrainingPoint,
+    ExperimentRequest,
 )
 
 
 router = APIRouter(prefix="/api/v1/simulations", tags=["simulations"])
+research = APIRouter(prefix="/api/v1", tags=["experiments"])
 Database = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+@research.get("/model/info")
+def model_info() -> dict:
+    return service.get_agent().metadata
+
+
+@research.get("/experiments/benchmark")
+def official_benchmark() -> dict:
+    return service.official_benchmark()
+
+
+@research.post("/experiments")
+def experiment(request: ExperimentRequest, user: CurrentUser) -> dict:
+    return service.experiment(request)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

@@ -60,6 +60,13 @@ export function setup() {
 
 export default function (token) {
   const headers = { ...jsonHeaders, Authorization: `Bearer ${token}` };
+  if (__ENV.PROFILE === 'experiment') {
+    const result = http.post(`${api}/experiments`, JSON.stringify({
+      scenario: 'normal', steps: 100, seed_count: 3,
+    }), { headers, responseCallback: http.expectedStatuses(200) });
+    check(result, { 'experiment completed (200)': (response) => response.status === 200 });
+    return;
+  }
   const created = http.post(`${api}/simulations`, scenario, {
     headers,
     responseCallback: http.expectedStatuses(201),

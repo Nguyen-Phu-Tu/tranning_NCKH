@@ -23,6 +23,8 @@ class SimulationRun(Base):
     baseline_max_queue: Mapped[int]
     rl_max_queue: Mapped[int]
     wait_time_reduction_pct: Mapped[float]
+    model_version: Mapped[str | None]
+    metrics_json: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

@@ -66,10 +66,12 @@ def test_authenticated_simulation_lifecycle(client: TestClient) -> None:
     created = client.post(simulations, json=scenario, headers=headers)
     assert created.status_code == 201, created.text
     run = created.json()
-    assert set(run) == {"run_id", "metrics", "frames"}
-    assert set(run["metrics"]) == {"baseline", "rl", "wait_time_reduction_pct"}
-    for controller in ("baseline", "rl"):
-        assert set(run["metrics"][controller]) == {"avg_wait_time", "total_passed", "max_queue"}
+    assert set(run) == {"run_id", "model_version", "metrics", "frames"}
+    assert set(run["metrics"]) == {"baseline", "rule", "rl", "wait_time_reduction_pct"}
+    for controller in ("baseline", "rule", "rl"):
+        m = run["metrics"][controller]
+        assert {"avg_wait_time", "total_passed", "max_queue", "p95_wait_time", "drop_rate"} <= m.keys()
+        assert m["total_passed"] + m["remaining_vehicles"] + m["dropped_vehicles"] == m["total_arrived"]
     assert [frame["step"] for frame in run["frames"]] == list(range(scenario["steps"]))
     for frame in run["frames"]:
         for controller in ("baseline", "rl"):
@@ -82,6 +84,23 @@ def test_authenticated_simulation_lifecycle(client: TestClient) -> None:
     body = history.json()
     assert body["total"] == 1
     assert [item["id"] for item in body["items"]] == [run["run_id"]]
+    assert body["items"][0]["metrics"] == run["metrics"]
+    assert client.get(simulations, params={"offset":1}, headers=headers).json()["items"] == []
+    assert client.post(f"{auth}/register",json={"username":"second","email":"two@example.com","password":"password"}).status_code == 201
+    other = client.post(f"{auth}/login",json={"username":"second","password":"password"}).json()["access_token"]
+    other_headers = {"Authorization":"Bearer "+other}
+    assert client.get(simulations,headers=other_headers).json()["total"] == 0
+    assert client.delete(f"{simulations}/{run['run_id']}",headers=other_headers).status_code == 403
+    for invalid in ({"steps":49},{"seed":-1},{"arrival_rates":dict(scenario["arrival_rates"],east=2)}):
+        assert client.post(simulations,json=scenario|invalid,headers=headers).status_code == 422
+    assert client.get("/api/v1/model/info").json()["model_version"] == run["model_version"]
+    assert client.get("/api/v1/experiments/benchmark").json()["items"]
+    experiment = {"scenario":"low","seed_count":3,"steps":50}
+    assert client.post("/api/v1/experiments",json=experiment).status_code == 401
+    rows = client.post("/api/v1/experiments",json=experiment,headers=headers).json()["items"]
+    assert [r["controller"] for r in rows] == ["fixed","rule","rl"]
+    assert client.post("/api/v1/experiments",json=experiment|{"steps":500,"seed_count":30},headers=headers).status_code == 422
+    assert client.get(f"{auth}/me",headers={"Authorization":"Bearer invalid"}).status_code == 401
     deleted = client.delete(f"{simulations}/{run['run_id']}", headers=headers)
     assert deleted.status_code == 204
     assert deleted.content == b""
@@ -94,3 +113,37 @@ def test_authenticated_simulation_lifecycle(client: TestClient) -> None:
     points = curve.json()
     assert isinstance(points, list) and points
     assert all(set(point) == {"episode", "avg_reward", "avg_wait_time"} for point in points)
+
+
+def test_old_database_upgrade(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from sqlalchemy import inspect
+    engine = create_engine("sqlite:///" + (tmp_path / "legacy.db").as_posix())
+    monkeypatch.setattr(main, "engine", engine)
+    with engine.begin() as conn:
+        # A copy of the previous schema, generated from current columns minus new fields.
+        main.Base.metadata.create_all(bind=conn)
+        for column in ("model_version", "metrics_json"):
+            conn.exec_driver_sql(f"ALTER TABLE simulation_runs DROP COLUMN {column}")
+        conn.exec_driver_sql("INSERT INTO users VALUES (1, 'old', 'old@example.com', 'hash', CURRENT_TIMESTAMP)")
+        conn.exec_driver_sql("""INSERT INTO simulation_runs
+            (id,user_id,scenario_name,arrival_rates_json,steps,seed,baseline_avg_wait,rl_avg_wait,
+            baseline_total_passed,rl_total_passed,baseline_max_queue,rl_max_queue,wait_time_reduction_pct,created_at)
+            VALUES (1,1,'historic','{}',200,42,9,6,100,110,8,5,33,CURRENT_TIMESTAMP)""")
+    try:
+        with TestClient(main.app):
+            with engine.connect() as conn:
+                assert {"model_version","metrics_json"} <= {c["name"] for c in inspect(conn).get_columns("simulation_runs")}
+                assert conn.exec_driver_sql("SELECT scenario_name,model_version FROM simulation_runs").one() == ("historic",None)
+                assert conn.exec_driver_sql("SELECT username FROM users").scalar_one() == "old"
+    finally:
+        engine.dispose()
+
+
+def test_model_unavailable(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.modules.simulation import service
+    from app.modules.simulation.domain.q_agent import ModelUnavailable
+    def missing():
+        raise ModelUnavailable("Run python -m scripts.train_rl")
+    monkeypatch.setattr(service, "get_agent", missing)
+    result = client.get("/api/v1/model/info")
+    assert result.status_code == 503 and "train_rl" in result.json()["error"]["message"]

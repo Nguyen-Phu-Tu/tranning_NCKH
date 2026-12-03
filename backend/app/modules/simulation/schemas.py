@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .domain.traffic_env import Phase
 
@@ -47,16 +47,29 @@ class TrafficMetrics(BaseModel):
     avg_wait_time: float
     total_passed: int
     max_queue: int
+    max_wait_time: int
+    p95_wait_time: float
+    total_arrived: int
+    total_admitted: int
+    remaining_vehicles: int
+    dropped_vehicles: int
+    avg_queue_length: float
+    throughput: float
+    throughput_rate: float
+    drop_rate: float
+    phase_switches: int
 
 
 class ComparisonMetrics(BaseModel):
     baseline: TrafficMetrics
+    rule: TrafficMetrics
     rl: TrafficMetrics
     wait_time_reduction_pct: float
 
 
 class SimulationRunResponse(BaseModel):
     run_id: int
+    model_version: str
     metrics: ComparisonMetrics
     frames: list[ComparisonFrame]
 
@@ -65,6 +78,8 @@ class SimulationHistoryItem(BaseModel):
     model_config = ConfigDict(from_attributes=True, validate_by_name=True)
 
     id: int
+    model_version: str | None
+    metrics: ComparisonMetrics | None = Field(validation_alias="metrics_json")
     scenario_name: str
     arrival_rates: ArrivalRates = Field(validation_alias="arrival_rates_json")
     steps: int
@@ -92,3 +107,19 @@ class TrainingPoint(BaseModel):
     episode: int
     avg_reward: float
     avg_wait_time: float
+
+
+class ExperimentRequest(BaseModel):
+    scenario: str
+    seed_count: int = Field(default=5, ge=1, le=30)
+    start_seed: int = Field(default=3000, ge=0, le=2**63-31)
+    steps: int = Field(default=200, ge=50, le=500)
+
+    @model_validator(mode="after")
+    def check_workload(self):
+        from .domain.controllers import SCENARIOS
+        if self.scenario not in SCENARIOS:
+            raise ValueError("Unknown benchmark scenario")
+        if self.steps * self.seed_count * 3 > 18000:
+            raise ValueError("Experiment exceeds 18000 controller steps")
+        return self

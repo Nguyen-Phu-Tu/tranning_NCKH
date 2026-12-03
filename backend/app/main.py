@@ -7,10 +7,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+from sqlalchemy import inspect
 
 from app.core.database import Base, engine
+from app.core.config import CORS_ORIGINS
+from app.modules.simulation.domain.q_agent import ModelUnavailable
 from app.modules.auth.controller import router as auth_router
-from app.modules.simulation.controller import router as simulation_router
+from app.modules.simulation.controller import research, router as simulation_router
 
 
 logger = logging.getLogger(__name__)
@@ -18,19 +21,28 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    Base.metadata.create_all(bind=engine)
+    with engine.begin() as connection:
+        if connection.dialect.name == "sqlite":
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+        Base.metadata.create_all(bind=connection)
+        columns = {c["name"] for c in inspect(connection).get_columns("simulation_runs")}
+        if "model_version" not in columns:
+            connection.exec_driver_sql("ALTER TABLE simulation_runs ADD COLUMN model_version VARCHAR")
+        if "metrics_json" not in columns:
+            connection.exec_driver_sql("ALTER TABLE simulation_runs ADD COLUMN metrics_json JSON")
     yield
 
 
 app = FastAPI(title="SmartTraffic RL API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 app.include_router(auth_router)
 app.include_router(simulation_router)
+app.include_router(research)
 
 
 def error_response(
@@ -62,6 +74,11 @@ async def validation_error(request: Request, exc: RequestValidationError) -> JSO
 async def internal_error(request: Request, exc: Exception) -> JSONResponse:
     logger.error("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
     return error_response(500, "Internal server error")
+
+
+@app.exception_handler(ModelUnavailable)
+async def unavailable(request: Request, exc: ModelUnavailable) -> JSONResponse:
+    return error_response(503, str(exc))
 
 
 @app.get("/health")

@@ -3,5 +3,9 @@ backend/__pycache__/
 backend/**/__pycache__/
 backend/*.db
 backend/.env
+frontend/.env
+backend/*.db-shm
+backend/*.db-wal
+.pytest_cache/
 frontend/node_modules/
 frontend/dist/
