@@ -1,37 +1,32 @@
-
-
-  █ THRESHOLDS 
+█ THRESHOLDS
 
     http_req_duration
-    ✓ 'p(95)<1000' p(95)=373.24ms
+    ✓ 'p(95)<1000' p(95)=339.21ms
 
     http_req_failed
     ✓ 'rate<0.01' rate=0.00%
 
 
-  █ TOTAL RESULTS 
+  █ TOTAL RESULTS
 
-    checks_total.......: 2281    64.637672/s
-    checks_succeeded...: 100.00% 2281 out of 2281
-    checks_failed......: 0.00%   0 out of 2281
+    checks_total.......: 2417    68.478909/s
+    checks_succeeded...: 100.00% 2417 out of 2417
+    checks_failed......: 0.00%   0 out of 2417
 
     ✓ experiment completed (200)
 
     HTTP
-    http_req_duration..............: avg=218.69ms min=2.54ms med=254.3ms  max=549.63ms p(90)=346.08ms p(95)=373.24ms
-      { expected_response:true }...: avg=218.69ms min=2.54ms med=254.3ms  max=549.63ms p(90)=346.08ms p(95)=373.24ms
-    http_req_failed................: 0.00%  0 out of 2283
-    http_reqs......................: 2283   64.694346/s
+    http_req_duration..............: avg=206.47ms min=4.35ms  med=244.42ms max=470.48ms p(90)=316.23ms p(95)=339.21ms
+      { expected_response:true }...: avg=206.47ms min=4.35ms  med=244.42ms max=470.48ms p(90)=316.23ms p(95)=339.21ms
+    http_req_failed................: 0.00%  0 out of 2419
+    http_reqs......................: 2419   68.535574/s
 
     EXECUTION
-    iteration_duration.............: avg=218.91ms min=9.74ms med=254.46ms max=549.63ms p(90)=346.43ms p(95)=374.1ms 
-    iterations.....................: 2281   64.637672/s
+    iteration_duration.............: avg=206.58ms min=10.17ms med=244.42ms max=470.48ms p(90)=316.27ms p(95)=339.25ms
+    iterations.....................: 2417   68.478909/s
     vus............................: 2      min=0         max=20
     vus_max........................: 20     min=20        max=20
 
     NETWORK
-    data_received..................: 3.2 MB 92 kB/s
-    data_sent......................: 760 kB 22 kB/s
-
-
-
+    data_received..................: 3.6 MB 103 kB/s
+    data_sent......................: 805 kB 23 kB/s

@@ -1,32 +1,7 @@
-# React + TypeScript + Vite
+# Dashboard Smart Traffic RL
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Từ thư mục này, chạy `npm ci` rồi `npm run dev`. Khởi động FastAPI ở cổng 8000 theo [hướng dẫn toàn dự án](../README.md). Vite dùng `VITE_API_URL` trong môi trường hoặc file `.env` tạo từ [.env.example](.env.example).
 
-Currently, two official plugins are available:
+Dashboard dùng API thật. Khách xem được đường học, thông tin model và benchmark. Người đăng nhập có thể tạo mô phỏng, điều khiển phát lại frame, xem/xóa lịch sử và chạy thực nghiệm nhiều seed. Hai bộ chọn kịch bản cho benchmark và thực nghiệm hoạt động độc lập.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Chạy `npm run lint` và `npm run build` trước khi bàn giao. Build tạo `dist/`. Script Playwright trong backend dùng bản build này với API và SQLite tạm. [Lệnh kiểm thử trình duyệt](../README.md#kiểm-thử)

@@ -50,6 +50,8 @@ export interface AuthResponse { access_token: string; token_type: string; user: 
 export interface GroupSummary {
   scenario: string; steps: number; seeds: number; controller: 'fixed' | 'rule' | 'rl' | 'legacy'
   mean_wait: number; std_wait: number; mean_throughput: number; mean_drop_rate: number; demand_cost: number
+  median_wait: number; min_wait: number; max_wait: number; worst_vehicle_wait: number
+  paired_gain: number; ci95_low: number | null; ci95_high: number | null
   rl_win_rate: number; rl_improvement_pct: number | null
 }
 export interface ExperimentResult { model_version: string; config: { scenario: string; steps: number; seed_count: number; start_seed: number }; items: GroupSummary[] }

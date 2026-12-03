@@ -69,9 +69,22 @@ def main() -> None:
         page.get_by_role("button",name="Play",exact=True).click()
         expect(page.locator(".frame-count b")).not_to_have_text("1")
         page.get_by_role("button",name="Pause",exact=True).click()
-        page.locator("#experiment select").first.select_option("asymmetric")
+        benchmark = page.locator("article").filter(has=page.get_by_role("heading",name="Benchmark chính thức"))
+        fixed = benchmark.get_by_role("row").filter(has=page.get_by_role("rowheader",name="Fixed-Time"))
+        page.get_by_label("Kịch bản benchmark").select_option("peak")
+        expect(fixed).to_contain_text("Tăng chờ")
+        page.get_by_label("Kịch bản benchmark").select_option("normal")
+        expect(fixed).to_contain_text("Giảm chờ")
+        page.get_by_label("Kịch bản thực nghiệm").select_option("asymmetric")
         page.get_by_role("button",name="Chạy thực nghiệm").click()
         expect(page.get_by_role("img",name="Thời gian chờ theo bộ điều khiển")).to_have_count(2)
+        with page.expect_download() as saved:
+            page.get_by_role("button", name="Tải bảng CSV").last.click()
+        import csv
+        with saved.value.path().open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        assert [row["controller"] for row in rows] == ["fixed","rule","rl"]
+        assert all(row["scenario"] == "asymmetric" for row in rows)
         page.reload()
         expect(page.locator(".username")).to_have_text("ui_student")
         page.locator("#lich-su summary").first.click()

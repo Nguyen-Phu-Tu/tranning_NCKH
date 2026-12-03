@@ -4,7 +4,7 @@ from typing import Annotated
 import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.modules.auth import repository
@@ -14,7 +14,7 @@ from . import config
 from .database import get_db
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def hash_password(password: str) -> str:
@@ -39,12 +39,14 @@ def unauthorized(detail: str) -> HTTPException:
 
 
 def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
+    if credentials is None:
+        raise unauthorized("Not authenticated")
     try:
         claims = jwt.decode(
-            token, config.SECRET_KEY, algorithms=[config.ALGORITHM],
+            credentials.credentials, config.SECRET_KEY, algorithms=[config.ALGORITHM],
             options={"require": ["sub", "exp"]},
         )
         subject = claims["sub"]

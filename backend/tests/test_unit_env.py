@@ -133,13 +133,15 @@ def test_access_token_contains_user_id() -> None:
     assert claims["sub"] == "37"
 
 
-@pytest.mark.parametrize("fault", ["missing", "shape", "dtype", "nonfinite", "state_version", "environment"])
+@pytest.mark.parametrize("fault", ["missing", "shape", "dtype", "nonfinite", "state_version", "environment", "checksum", "curve"])
 def test_rejects_incompatible_artifact(tmp_path: Path, fault: str) -> None:
     import hashlib
     import json
     import numpy as np
     from app.modules.simulation.domain.q_agent import MODEL_DIR, ModelUnavailable, QTrafficAgent
     meta = json.loads((MODEL_DIR / "model_metadata.json").read_text())
+    curve = (MODEL_DIR / "training_curve.json").read_text(encoding="utf-8")
+    (tmp_path / "training_curve.json").write_text("[]" if fault == "curve" else curve, encoding="utf-8")
     table = np.load(MODEL_DIR / "q_table.npy")
     if fault == "shape":
         table = table[:1]
@@ -151,6 +153,8 @@ def test_rejects_incompatible_artifact(tmp_path: Path, fault: str) -> None:
         meta[fault] = "obsolete"
     np.save(tmp_path / "q_table.npy", table)
     meta["sha256"] = hashlib.sha256((tmp_path / "q_table.npy").read_bytes()).hexdigest()
+    if fault == "checksum":
+        meta["sha256"] = "0" * 64
     if fault != "missing":
         (tmp_path / "model_metadata.json").write_text(json.dumps(meta))
     with pytest.raises(ModelUnavailable, match="train_rl"):
@@ -210,3 +214,22 @@ def test_published_benchmark_reproduces_paired_seeds() -> None:
             assert row["avg_wait_time"] == float(saved["avg_wait_time"])
             assert row["dropped_vehicles"] == int(saved["dropped_vehicles"])
         assert all(g["seeds"] == 3 for g in groups)
+
+
+def test_custom_evaluation_preserves_official_results(tmp_path, monkeypatch) -> None:
+    import json
+    import shutil
+    from scripts import evaluate_rl
+
+    shutil.copyfile(evaluate_rl.RESULTS / "legacy_q_table.npy", tmp_path / "legacy_q_table.npy")
+    monkeypatch.setattr(evaluate_rl, "RESULTS", tmp_path)
+    args = ["evaluate_rl", "--steps", "50", "--seeds", "1", "--scenario", "low"]
+    monkeypatch.setattr(sys, "argv", args)
+    evaluate_rl.main()
+    report = json.loads((tmp_path / "custom/evaluation_summary.json").read_text(encoding="utf-8"))
+    assert len(report["items"]) == 4 and report["config"]["steps"] == [50]
+    monkeypatch.setattr(sys, "argv", [*args, "--output", str(tmp_path)])
+    with pytest.raises(SystemExit) as rejected:
+        evaluate_rl.main()
+    assert rejected.value.code == 2
+    assert not (tmp_path / "evaluation_summary.json").exists()

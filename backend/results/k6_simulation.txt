@@ -1,38 +1,33 @@
-
-
-  █ THRESHOLDS 
+█ THRESHOLDS
 
     http_req_duration
-    ✓ 'p(95)<1000' p(95)=286.05ms
+    ✓ 'p(95)<1000' p(95)=287.95ms
 
     http_req_failed
     ✓ 'rate<0.01' rate=0.00%
 
 
-  █ TOTAL RESULTS 
+  █ TOTAL RESULTS
 
-    checks_total.......: 3306    93.036201/s
-    checks_succeeded...: 100.00% 3306 out of 3306
-    checks_failed......: 0.00%   0 out of 3306
+    checks_total.......: 2960    82.623097/s
+    checks_succeeded...: 100.00% 2960 out of 2960
+    checks_failed......: 0.00%   0 out of 2960
 
     ✓ simulation created (201)
     ✓ history loaded (200)
 
     HTTP
-    http_req_duration..............: avg=153.55ms min=2.99ms med=69.48ms  max=11.6s  p(90)=195.65ms p(95)=286.05ms
-      { expected_response:true }...: avg=153.55ms min=2.99ms med=69.48ms  max=11.6s  p(90)=195.65ms p(95)=286.05ms
-    http_req_failed................: 0.00%  0 out of 3308
-    http_reqs......................: 3308   93.092484/s
+    http_req_duration..............: avg=170.72ms min=4.51ms  med=73.7ms   max=10.15s p(90)=193.72ms p(95)=287.95ms
+      { expected_response:true }...: avg=170.72ms min=4.51ms  med=73.7ms   max=10.15s p(90)=193.72ms p(95)=287.95ms
+    http_req_failed................: 0.00%  0 out of 2962
+    http_reqs......................: 2962   82.678923/s
 
     EXECUTION
-    iteration_duration.............: avg=307.43ms min=10.4ms med=165.49ms max=11.74s p(90)=399.58ms p(95)=735.44ms
-    iterations.....................: 1653   46.5181/s
-    vus............................: 3      min=0         max=20
+    iteration_duration.............: avg=341.52ms min=16.26ms med=175.52ms max=10.24s p(90)=395.62ms p(95)=1.07s
+    iterations.....................: 1480   41.311548/s
+    vus............................: 7      min=0         max=20
     vus_max........................: 20     min=20        max=20
 
     NETWORK
-    data_received..................: 51 MB  1.4 MB/s
-    data_sent......................: 1.1 MB 32 kB/s
-
-
-
+    data_received..................: 45 MB  1.3 MB/s
+    data_sent......................: 1.0 MB 28 kB/s

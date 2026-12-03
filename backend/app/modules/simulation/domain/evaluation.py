@@ -4,8 +4,21 @@ from math import sqrt
 
 import numpy as np
 
-from .controllers import simulate
+from .controllers import SCENARIOS, simulate
 from .q_agent import QTrafficAgent
+
+
+OFFICIAL_STEPS = (200, 500, 1000)
+OFFICIAL_SEEDS = range(1000, 1030)
+
+
+def benchmark_config(agent: QTrafficAgent, steps=OFFICIAL_STEPS, seeds=OFFICIAL_SEEDS,
+                     scenarios=SCENARIOS) -> dict:
+    metadata = agent.metadata
+    return dict(model_version=metadata["model_version"], sha256=metadata["sha256"],
+                environment=metadata["environment"], fixed_green=metadata["fixed_green"],
+                steps=list(steps), seeds=len(seeds), start_seed=seeds.start,
+                scenarios={name: SCENARIOS[name] for name in scenarios})
 
 
 def evaluate_scenario(name: str, rates: dict[str, float], seeds: range, steps: int,

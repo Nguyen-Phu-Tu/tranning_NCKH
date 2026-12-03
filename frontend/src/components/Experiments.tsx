@@ -38,6 +38,7 @@ export default function Experiments({signedIn}: {signedIn:boolean}) {
   const [benchmark,setBenchmark] = useState<Benchmark>()
   const [result,setResult] = useState<ExperimentResult>()
   const [scenario,setScenario] = useState('normal')
+  const [benchmarkScenario,setBenchmarkScenario] = useState('normal')
   const [horizon,setHorizon] = useState(200)
   const [steps,setSteps] = useState(200)
   const [seeds,setSeeds] = useState(5)
@@ -72,11 +73,12 @@ export default function Experiments({signedIn}: {signedIn:boolean}) {
         'Validation':`Chi phí ${formatNumber(model.validation_cost,2)} · Fixed-Time xanh ${model.fixed_green} giây`,
       }).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>:!loadError && <p>Đang tải mô hình…</p>}</article>
     <article className="panel"><h3>Benchmark chính thức</h3>
-      <label>Kịch bản <select value={scenario} onChange={e=>setScenario(e.target.value)}>{Object.entries(scenarios).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Kịch bản benchmark <select value={benchmarkScenario} onChange={e=>setBenchmarkScenario(e.target.value)}>{Object.entries(scenarios).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       {benchmark ? <><label>Số bước benchmark <select value={horizon} onChange={e=>setHorizon(+e.target.value)}>{benchmark.config.steps.map(s=><option key={s}>{s}</option>)}</select></label>
         <p>{benchmark.config.model_version} · {benchmark.config.seeds} seed từ {benchmark.config.start_seed}</p>
-        <Results items={benchmark.items.filter(r=>r.scenario===scenario && r.steps===horizon)}/></>:!loadError && <p>Đang tải benchmark…</p>}</article>
+        <Results items={benchmark.items.filter(r=>r.scenario===benchmarkScenario && r.steps===horizon)}/></>:!loadError && <p>Đang tải benchmark…</p>}</article>
     <article className="panel"><h3>Thực nghiệm tùy chỉnh</h3><form onSubmit={submit}><fieldset disabled={busy}>
+      <label>Kịch bản thực nghiệm <select value={scenario} onChange={e=>setScenario(e.target.value)}>{Object.entries(scenarios).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <label>Số seed <input type="number" min="1" max="30" required value={seeds} onChange={e=>setSeeds(+e.target.value)}/></label>
       <label>Số bước mỗi seed <input type="number" min="50" max="500" required value={steps} onChange={e=>setSteps(+e.target.value)}/></label>
       <button className="primary" disabled={!signedIn || seeds*steps*3>18000}>{busy?'Đang đánh giá…':'Chạy thực nghiệm'}</button>

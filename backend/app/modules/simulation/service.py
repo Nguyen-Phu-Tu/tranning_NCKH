@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from . import repository
 from .domain.q_agent import ModelUnavailable, get_agent
 from .domain.controllers import SCENARIOS, simulate
-from .domain.evaluation import evaluate_scenario
+from .domain.evaluation import benchmark_config, evaluate_scenario
 from .models import SimulationRun
 from .schemas import (
     ComparisonFrame,
@@ -117,8 +117,16 @@ def experiment(request: ExperimentRequest) -> dict:
 def official_benchmark() -> dict:
     try:
         report = json.loads(BENCHMARK.read_text(encoding="utf-8"))
-        if report["config"]["sha256"] != get_agent().metadata["sha256"]:
-            raise ValueError("Benchmark belongs to a different model")
+        config = benchmark_config(get_agent())
+        if report["config"] != config:
+            raise ValueError("Benchmark settings differ from the published protocol")
+        expected = {(name, steps, policy) for name in config["scenarios"] for steps in config["steps"]
+                    for policy in ("fixed", "rule", "rl", "legacy")}
+        items = report["items"]
+        groups = {(row["scenario"], row["steps"], row["controller"]) for row in items
+                  if row["seeds"] == config["seeds"]}
+        if groups != expected or len(items) != len(expected):
+            raise ValueError("Incomplete benchmark")
         return report
-    except (OSError, KeyError, ValueError) as exc:
+    except (OSError, KeyError, ValueError, TypeError) as exc:
         raise ModelUnavailable("Benchmark unavailable. Run python -m scripts.evaluate_rl.") from exc

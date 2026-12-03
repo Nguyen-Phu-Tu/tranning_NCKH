@@ -128,9 +128,19 @@ def test_old_database_upgrade(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         conn.exec_driver_sql("""INSERT INTO simulation_runs
             (id,user_id,scenario_name,arrival_rates_json,steps,seed,baseline_avg_wait,rl_avg_wait,
             baseline_total_passed,rl_total_passed,baseline_max_queue,rl_max_queue,wait_time_reduction_pct,created_at)
-            VALUES (1,1,'historic','{}',200,42,9,6,100,110,8,5,33,CURRENT_TIMESTAMP)""")
+            VALUES (1,1,'historic','{"north":0.1,"south":0.2,"east":0.3,"west":0.4}',200,42,9,6,100,110,8,5,33,CURRENT_TIMESTAMP)""")
     try:
-        with TestClient(main.app):
+        from app.core.security import create_access_token
+        def historic_db():
+            with Session(engine) as db:
+                yield db
+        monkeypatch.setitem(main.app.dependency_overrides, get_db, historic_db)
+        with TestClient(main.app) as client:
+            page = client.get("/api/v1/simulations", headers={"Authorization": "Bearer " + create_access_token(1)})
+            assert page.status_code == 200
+            item, = page.json()["items"]
+            assert item["metrics"] is None and item["model_version"] is None
+            assert item["seed"] == 42 and item["baseline_avg_wait"] == 9
             with engine.connect() as conn:
                 assert {"model_version","metrics_json"} <= {c["name"] for c in inspect(conn).get_columns("simulation_runs")}
                 assert conn.exec_driver_sql("SELECT scenario_name,model_version FROM simulation_runs").one() == ("historic",None)
@@ -147,3 +157,36 @@ def test_model_unavailable(client: TestClient, monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(service, "get_agent", missing)
     result = client.get("/api/v1/model/info")
     assert result.status_code == 503 and "train_rl" in result.json()["error"]["message"]
+
+
+def test_bearer_contract_and_expired_token(client: TestClient) -> None:
+    import jwt
+    from app.core import config
+
+    schema = client.get("/openapi.json").json()
+    assert schema["components"]["securitySchemes"]["HTTPBearer"]["scheme"] == "bearer"
+    token = jwt.encode({"sub": "1", "exp": 1}, config.SECRET_KEY, algorithm=config.ALGORITHM)
+    for authorization in ("Basic invalid", f"Bearer {token}"):
+        result = client.get("/api/v1/auth/me", headers={"Authorization": authorization})
+        assert result.status_code == 401
+        assert result.headers["WWW-Authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize("fault", ["custom_config", "missing_group", "wrong_seed_count"])
+def test_benchmark_requires_full_protocol(client, tmp_path, monkeypatch, fault):
+    import json
+    from app.modules.simulation import service
+
+    report = json.loads(service.BENCHMARK.read_text(encoding="utf-8"))
+    if fault == "custom_config":
+        report["config"]["start_seed"] += 1
+    elif fault == "missing_group":
+        report["items"].pop()
+    else:
+        report["items"][0]["seeds"] = 1
+    path = tmp_path / "summary.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.setattr(service, "BENCHMARK", path)
+    result = client.get("/api/v1/experiments/benchmark")
+    assert result.status_code == 503
+    assert "evaluate_rl" in result.json()["error"]["message"]
