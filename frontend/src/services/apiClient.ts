@@ -1,16 +1,40 @@
 import { generateMockSimulation, MOCK_HISTORY_ITEMS, MOCK_TRAINING_METRICS } from '../mocks/mockData.ts'
-import type { AuthResponse, SimulationCreateRequest, SimulationHistoryItem, SimulationRunResponse,
+import type { AuthResponse, PaginatedHistoryResponse, SimulationCreateRequest, SimulationHistoryItem, SimulationRunResponse,
   TrainingMetricPoint, UserProfile } from '../types/simulation.ts'
 
-export const USE_MOCK = true
-const baseUrl = 'http://localhost:8000/api/v1'
-const tokenKey = 'traffic_rl_token'
+export const USE_MOCK = false;
+const BASE_URL = "http://localhost:8000/api/v1"
+export const tokenKey = 'traffic_rl_token'
 const userKey = 'traffic_rl_user'
 const historyKey = 'traffic_rl_mock_history_v1'
 const accountsKey = 'traffic_rl_mock_accounts_v1'
 const delay = () => new Promise<void>(resolve => setTimeout(resolve, 300))
-const missingContract = (operation: string): never => {
-  throw new Error('Chưa có hợp đồng API FastAPI cho chức năng ' + operation + '.')
+export const sessionExpiredEvent = 'traffic-rl-session-expired'
+
+type ApiRequest = { method?: 'GET' | 'POST' | 'DELETE'; body?: unknown; authenticated?: boolean }
+
+async function request(path: string, { method = 'GET', body, authenticated }: ApiRequest = {}): Promise<Response> {
+  const headers = new Headers()
+  const token = authenticated ? localStorage.getItem(tokenKey) : null
+  if (token) headers.set('Authorization', 'Bearer ' + token)
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+
+  let response: Response
+  try {
+    response = await fetch(BASE_URL + path, { method, headers, body: JSON.stringify(body) })
+  } catch {
+    throw new Error('Lỗi kết nối máy chủ')
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    const message = data?.error?.message || data?.detail || 'Lỗi kết nối máy chủ'
+    if (response.status === 401 && authenticated && token === localStorage.getItem(tokenKey)) {
+      logoutUser()
+      window.dispatchEvent(new CustomEvent(sessionExpiredEvent, { detail: message }))
+    }
+    throw new Error(message)
+  }
+  return response
 }
 async function withLock<T>(key: string, action: () => T | Promise<T>): Promise<T> {
   return navigator.locks ? navigator.locks.request(key, action) : action()
@@ -35,7 +59,11 @@ function mockSession(user: UserProfile): AuthResponse {
 }
 
 export async function registerUser(username: string, password: string, email?: string): Promise<AuthResponse> {
-  if (!USE_MOCK) return missingContract('đăng ký')
+  if (!USE_MOCK) {
+    await request('/auth/register', { method: 'POST', body: { username, email: email?.trim(), password } })
+    // Registration returns a profile; login issues the bearer token.
+    return loginUser(username, password)
+  }
   await delay()
   const name = username.trim()
   if (!name || !password) throw new Error('Hãy nhập tên người dùng và mật khẩu.')
@@ -53,7 +81,12 @@ export async function registerUser(username: string, password: string, email?: s
 }
 
 export async function loginUser(username: string, password: string): Promise<AuthResponse> {
-  if (!USE_MOCK) return missingContract('đăng nhập')
+  if (!USE_MOCK) {
+    const response = await request('/auth/login', { method: 'POST', body: { username, password } })
+    const session: AuthResponse = await response.json()
+    localStorage.setItem(tokenKey, session.access_token)
+    return session
+  }
   await delay()
   const name = username.trim().toLowerCase()
   if (name === 'demo' && password === 'demo') return mockSession({ id: 1, username: 'Demo' })
@@ -67,7 +100,10 @@ export async function loginUser(username: string, password: string): Promise<Aut
 export async function getCurrentUser(): Promise<UserProfile | null> {
   if (USE_MOCK) await delay()
   if (!localStorage.getItem(tokenKey)) return null
-  if (!USE_MOCK) return missingContract('lấy thông tin phiên đăng nhập')
+  if (!USE_MOCK) {
+    const response = await request('/auth/me', { authenticated: true })
+    return response.json()
+  }
   return JSON.parse(localStorage.getItem(userKey) ?? 'null')
 }
 
@@ -86,19 +122,7 @@ function historyStore(): HistoryStore {
 }
 
 async function liveSimulation(req: SimulationCreateRequest): Promise<SimulationRunResponse> {
-  const token = localStorage.getItem(tokenKey)
-  if (!token || token.startsWith('mock-')) {
-    throw new Error('Cần Bearer token FastAPI để chạy mô phỏng. Repo chưa có hợp đồng API đăng nhập.')
-  }
-  let response: Response
-  try {
-    response = await fetch(baseUrl + '/simulations', { method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify(req) })
-  } catch {
-    throw new Error('Không thể kết nối tới FastAPI tại ' + baseUrl + '.')
-  }
-  if (!response.ok) throw new Error('FastAPI trả về lỗi HTTP ' + response.status + ' khi chạy mô phỏng.')
+  const response = await request('/simulations', { method: 'POST', body: req, authenticated: true })
   const data: SimulationRunResponse = await response.json()
   if (!data.metrics?.baseline || !data.metrics?.rl || !Array.isArray(data.frames) || !data.frames.length) {
     throw new Error('FastAPI trả về kết quả mô phỏng thiếu chỉ số hoặc khung hình.')
@@ -127,13 +151,20 @@ export async function runSimulation(req: SimulationCreateRequest): Promise<Simul
 }
 
 export async function getSimulationHistory(): Promise<SimulationHistoryItem[]> {
-  if (!USE_MOCK) return missingContract('xem lịch sử mô phỏng')
+  if (!USE_MOCK) {
+    const response = await request('/simulations?limit=10&offset=0', { authenticated: true })
+    const page: PaginatedHistoryResponse = await response.json()
+    return page.items.map(({ id, ...item }) => ({ ...item, run_id: id }))
+  }
   await delay()
   return withLock(historyKey, () => historyStore().items)
 }
 
 export async function deleteSimulationHistory(runId: number): Promise<void> {
-  if (!USE_MOCK) return missingContract('xóa lịch sử mô phỏng')
+  if (!USE_MOCK) {
+    await request('/simulations/' + runId, { method: 'DELETE', authenticated: true })
+    return
+  }
   await delay()
   await withLock(historyKey, () => {
     const store = historyStore()
@@ -143,7 +174,10 @@ export async function deleteSimulationHistory(runId: number): Promise<void> {
 }
 
 export async function getTrainingMetrics(): Promise<TrainingMetricPoint[]> {
-  if (!USE_MOCK) return missingContract('đọc log huấn luyện')
+  if (!USE_MOCK) {
+    const response = await request('/simulations/training-metrics')
+    return response.json()
+  }
   await delay()
   return MOCK_TRAINING_METRICS
 }

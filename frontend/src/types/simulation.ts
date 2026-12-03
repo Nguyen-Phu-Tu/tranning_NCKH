@@ -27,6 +27,12 @@ export interface SimulationHistoryItem {
   wait_time_reduction_pct: number | null
   created_at: string
 }
+export interface PaginatedHistoryResponse {
+  total: number
+  limit: number
+  offset: number
+  items: (Omit<SimulationHistoryItem, 'run_id'> & { id: number; steps: number; seed: number })[]
+}
 export interface TrainingMetricPoint { episode: number; avg_reward: number; avg_wait_time: number }
 export interface UserProfile { id: number; username: string; email?: string }
 export interface AuthResponse { access_token: string; token_type: string; user: UserProfile }

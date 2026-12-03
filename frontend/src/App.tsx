@@ -7,7 +7,7 @@ import HistoryPanel from './components/HistoryPanel'
 import IntersectionCanvas from './components/IntersectionCanvas'
 import MetricsCharts from './components/MetricsCharts'
 import { deleteSimulationHistory, getCurrentUser, getSimulationHistory, getTrainingMetrics, logoutUser,
-  runSimulation, USE_MOCK } from './services/apiClient'
+  runSimulation, sessionExpiredEvent, tokenKey, USE_MOCK } from './services/apiClient'
 import type { AgentStepState, SimulationHistoryItem, SimulationRunResponse, TrainingMetricPoint, UserProfile } from './types/simulation'
 import { directionNames, directions, errorMessage, formatNumber, presets, waitChange } from './traffic'
 import './App.css'
@@ -45,6 +45,27 @@ export default function App() {
   const [authError, setAuthError] = useState('')
   const [activeSection, setActiveSection] = useState(location.hash.slice(1) || 'mo-phong')
   const historyVersion = useRef(0)
+  const sessionVersion = useRef(0)
+
+  function changeSession(next: UserProfile | null) {
+    sessionVersion.current++
+    historyVersion.current++
+    setUser(next)
+    setAuth(false)
+    setAuthError('')
+    setHistoryError('')
+    setRunError('')
+    setDeleting([])
+    submitting.current = false
+    setBusy(false)
+    if (!USE_MOCK) {
+      setHistory([])
+      setRun(null)
+      setPlaying(false)
+      setIndex(0)
+    }
+    if (next || USE_MOCK) void refreshHistory()
+  }
 
   async function refreshHistory() {
     const version = ++historyVersion.current
@@ -55,14 +76,36 @@ export default function App() {
   }
   useEffect(() => {
     let current = true
-    getCurrentUser().then(u => { if (current) setUser(u) }).catch(e => { if (current) setAuthError(errorMessage(e)) })
-    getTrainingMetrics().then(data => { if (current) setTraining(data) }).catch(e => { if (current) setTrainingError(errorMessage(e)) })
-    void refreshHistory()
-    function syncHistory(e: StorageEvent) {
-      if (e.key?.startsWith('traffic_rl_mock_history')) void refreshHistory()
+    function restoreSession() {
+      const version = sessionVersion.current
+      getCurrentUser().then(u => {
+        if (current && version === sessionVersion.current) {
+          setUser(u)
+          if (u || USE_MOCK) void refreshHistory()
+        }
+      }).catch(e => {
+        if (current && version === sessionVersion.current) setAuthError(errorMessage(e))
+      })
     }
-    window.addEventListener('storage', syncHistory)
-    return () => { current = false; historyVersion.current++; window.removeEventListener('storage', syncHistory) }
+    restoreSession()
+    getTrainingMetrics().then(data => { if (current) setTraining(data) }).catch(e => { if (current) setTrainingError(errorMessage(e)) })
+    function syncStorage(e: StorageEvent) {
+      if (e.key === tokenKey || e.key === null) {
+        changeSession(null)
+        restoreSession()
+      } else if (USE_MOCK && e.key?.startsWith('traffic_rl_mock_history')) void refreshHistory()
+    }
+    function sessionExpired(e: Event) {
+      changeSession(null)
+      setAuthError((e as CustomEvent<string>).detail)
+    }
+    window.addEventListener('storage', syncStorage)
+    window.addEventListener(sessionExpiredEvent, sessionExpired)
+    return () => {
+      current = false
+      window.removeEventListener('storage', syncStorage)
+      window.removeEventListener(sessionExpiredEvent, sessionExpired)
+    }
   }, [])
   useEffect(() => {
     function updateNav() {
@@ -86,31 +129,41 @@ export default function App() {
   async function start(e: FormEvent) {
     e.preventDefault()
     if (submitting.current) return
+    if (!USE_MOCK && !user) { setAuth(true); return }
     setRunError('')
     if (!steps.trim() || !Number.isSafeInteger(+steps) || +steps < 1) {
       setRunError('Số bước phải là số nguyên dương.'); return
     }
-    if (!seed.trim() || !Number.isSafeInteger(+seed)) { setRunError('Seed phải là số nguyên.'); return }
+    if (!USE_MOCK && (+steps < 50 || +steps > 500)) { setRunError('Số bước phải từ 50 đến 500.'); return }
+    if (!seed.trim() || !Number.isSafeInteger(+seed) || (!USE_MOCK && +seed < 0)) {
+      setRunError(USE_MOCK ? 'Seed phải là số nguyên.' : 'Seed phải là số nguyên không âm.'); return
+    }
+    const version = sessionVersion.current
     submitting.current = true
     setBusy(true)
     setPlaying(false)
     try {
       const result = await runSimulation({ scenario_name: presets[preset]?.name ?? 'Tùy chỉnh',
         arrival_rates: { ...rates }, seed: +seed, steps: +steps })
+      if (version !== sessionVersion.current) return
       setIndex(0)
       setRun(result)
       void refreshHistory()
-    } catch (err) { setRunError(errorMessage(err)) }
-    finally { submitting.current = false; setBusy(false) }
+    } catch (err) { if (version === sessionVersion.current) setRunError(errorMessage(err)) }
+    finally {
+      if (version === sessionVersion.current) { submitting.current = false; setBusy(false) }
+    }
   }
   async function remove(id: number) {
+    const version = sessionVersion.current
     setDeleting(ids => [...ids, id])
     try {
       await deleteSimulationHistory(id)
+      if (version !== sessionVersion.current) return
       setHistory(items => items.filter(item => item.run_id !== id))
       void refreshHistory()
-    } catch (e) { setHistoryError(errorMessage(e)) }
-    finally { setDeleting(ids => ids.filter(n => n !== id)) }
+    } catch (e) { if (version === sessionVersion.current) setHistoryError(errorMessage(e)) }
+    finally { if (version === sessionVersion.current) setDeleting(ids => ids.filter(n => n !== id)) }
   }
 
   const adaptive = USE_MOCK ? 'Điều khiển thích ứng (demo)' : 'Q-Learning'
@@ -125,7 +178,7 @@ export default function App() {
         <span>Smart Traffic Light Control <small>— Q-Learning RL</small></span></a>
       <div className="header-actions"><span className="mode"><i/>{USE_MOCK ? 'MOCK MODE' : 'LIVE FASTAPI'}</span>
         {user ? <><span className="username"><UserRound size={16}/>{user.username}</span>
-          <button className="icon-btn" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => { logoutUser(); setUser(null); setAuthError('') }}><LogOut size={17}/></button></>
+          <button className="icon-btn" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => { logoutUser(); changeSession(null) }}><LogOut size={17}/></button></>
           : <button className="outline" onClick={() => setAuth(true)}><LogIn size={16}/>Đăng nhập</button>}</div>
     </div></header>
     <nav className="nav"><div className="shell nav-inner">{nav.map(({ id, name, Icon }) =>
@@ -153,9 +206,9 @@ export default function App() {
                     style={fill((rates[d] - .05) / .55 * 100)} value={rates[d]}
                     onChange={e => setRates({ ...rates, [d]: +e.target.value })}/></label> })}
               </div>
-              <div className="number-grid"><label>Số bước<input type="number" min="1" step="1" required value={steps}
+              <div className="number-grid"><label>Số bước<input type="number" min={USE_MOCK ? 1 : 50} max={USE_MOCK ? undefined : 500} step="1" required value={steps}
                 onChange={e => setSteps(e.target.value)}/></label>
-                <label>Seed<input type="number" step="1" required value={seed} onChange={e => setSeed(e.target.value)}/></label></div>
+                <label>Seed<input type="number" min={USE_MOCK ? undefined : 0} step="1" required value={seed} onChange={e => setSeed(e.target.value)}/></label></div>
               {runError && <p className="error" role="alert">{runError}</p>}
               <button className="primary"><Play size={16} fill="currentColor"/>{busy ? 'Đang mô phỏng…' : 'Chạy mô phỏng so sánh'}</button>
             </fieldset>
@@ -191,8 +244,9 @@ export default function App() {
         <MetricsCharts frames={frames ?? []} training={training} trainingError={trainingError}/>
       </section>
       <section id="lich-su"><div className="section-title"><h2><History/>Lịch sử mô phỏng</h2></div>
-        <HistoryPanel items={history} pending={deleting} remove={remove} error={historyError}/></section>
+        {user || USE_MOCK ? <HistoryPanel items={history} pending={deleting} remove={remove} error={historyError}/>
+          : <p className="panel empty">Đăng nhập để xem lịch sử mô phỏng.</p>}</section>
     </main>
-    {auth && <AuthModal close={() => setAuth(false)} authenticated={u => { setUser(u); setAuth(false); setAuthError('') }}/>}
+    {auth && <AuthModal close={() => setAuth(false)} authenticated={changeSession}/>}
   </>
 }

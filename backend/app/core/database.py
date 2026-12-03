@@ -14,7 +14,7 @@ class Base(DeclarativeBase):
 url = make_url(DATABASE_URL)
 engine = create_engine(
     url,
-    connect_args={"check_same_thread": False} if url.get_backend_name() == "sqlite" else {},
+    connect_args={"check_same_thread": False, "timeout": 30} if url.get_backend_name() == "sqlite" else {},
 )
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 

@@ -36,9 +36,10 @@ export default function AuthModal({ close, authenticated }: { close: () => void;
         onClick={() => { setRegister(Boolean(i)); setError('') }}>{name}</button>)}</div>
     <form onSubmit={submit}><fieldset disabled={busy}>
       <label>Tên người dùng<input autoFocus autoComplete="username" required value={username} onChange={e => setUsername(e.target.value)} /></label>
-      {register && <label>Email (tùy chọn)<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}
+      {register && <label>{USE_MOCK ? 'Email (tùy chọn)' : 'Email'}<input type="email" autoComplete="email" required={!USE_MOCK}
+        value={email} onChange={e => setEmail(e.target.value)} /></label>}
       <label>Mật khẩu<input type="password" autoComplete={register ? 'new-password' : 'current-password'} required
-        value={password} onChange={e => setPassword(e.target.value)} /></label>
+        minLength={register && !USE_MOCK ? 6 : undefined} value={password} onChange={e => setPassword(e.target.value)} /></label>
       {error && <p role="alert" className="error">{error}</p>}
       <button className="primary"><LogIn size={16} />{busy ? 'Đang gửi…' : register ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
       {USE_MOCK && <button className="outline" type="button" onClick={() => void submit(undefined, true)}>
