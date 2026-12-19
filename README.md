@@ -13,7 +13,7 @@ Dự án mô phỏng một ngã tư bốn hướng để so sánh **Fixed-Time, 
 
 ## Chạy nhanh trên Windows
 
-Mở PowerShell ở thư mục `tranning_NCKH` chứa cả ba ứng dụng. Cài lần đầu với Python 3.13 và Node.js phù hợp theo [hướng dẫn cài đặt](docs/INSTALLATION.md). Nếu đã có môi trường hoạt động, bỏ qua khối cài đặt.
+Mở PowerShell ở thư mục gốc repository chứa cả ba ứng dụng `backend/`, `gateway/` và `frontend/`. Cài lần đầu với Python 3.13 và Node.js phù hợp theo [hướng dẫn cài đặt](docs/INSTALLATION.md). Nếu đã có môi trường hoạt động, bỏ qua khối cài đặt.
 
 ```powershell
 py -3.13 -m venv backend\.venv
