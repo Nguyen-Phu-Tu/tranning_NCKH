@@ -1,9 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
 import { Chart as ChartJS, BarElement, CategoryScale, LinearScale } from 'chart.js'
 import { Bar } from 'react-chartjs-2'
-import { getBenchmark, getModelInfo, runExperiment } from '../services/apiClient'
-import type { Benchmark, ExperimentResult, GroupSummary, ModelInfo } from '../types/simulation'
-import { errorMessage, formatNumber, waitChange } from '../traffic'
+import { useExperiments } from '../hooks/useExperiments'
+import type { GroupSummary } from '../types/simulation'
+import { formatNumber, waitChange } from '../traffic'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale)
 const names = {fixed:'Fixed-Time', rule:'Rule-Based', rl:'Q-Learning', legacy:'Q cũ (cùng ràng buộc)'}
@@ -34,31 +33,10 @@ function Results({items}: {items: GroupSummary[]}) {
 }
 
 export default function Experiments({signedIn}: {signedIn:boolean}) {
-  const [model,setModel] = useState<ModelInfo>()
-  const [benchmark,setBenchmark] = useState<Benchmark>()
-  const [result,setResult] = useState<ExperimentResult>()
-  const [scenario,setScenario] = useState('normal')
-  const [benchmarkScenario,setBenchmarkScenario] = useState('normal')
-  const [horizon,setHorizon] = useState(200)
-  const [steps,setSteps] = useState(200)
-  const [seeds,setSeeds] = useState(5)
-  const [busy,setBusy] = useState(false)
-  const [error,setError] = useState('')
-  const [loadError,setLoadError] = useState('')
-  useEffect(()=>{
-    let current=true
-    getModelInfo().then(m=>{if(current)setModel(m)}).catch(e=>{if(current)setLoadError(errorMessage(e))})
-    getBenchmark().then(b=>{if(current)setBenchmark(b)}).catch(e=>{if(current)setLoadError(errorMessage(e))})
-    return ()=>{current=false}
-  },[])
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    setError('')
-    setBusy(true)
-    try {setResult(await runExperiment(scenario,seeds,steps))}
-    catch(e){setError(errorMessage(e))}
-    finally{setBusy(false)}
-  }
+  const {
+    model, benchmark, result, scenario, setScenario, benchmarkScenario, setBenchmarkScenario,
+    horizon, setHorizon, steps, setSteps, seeds, setSeeds, busy, error, loadError, submit,
+  } = useExperiments(signedIn)
   return <section id="experiment" className="research"><h2>Đánh giá mô hình</h2>
     {loadError && <p role="alert" className="error">{loadError}</p>}
     <article className="panel"><h3>Thông tin mô hình AI</h3>{model ? <>

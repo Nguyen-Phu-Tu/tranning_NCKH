@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { LogIn, X } from 'lucide-react'
-import { loginUser, registerUser } from '../services/apiClient'
-import type { UserProfile } from '../types/simulation'
 import { errorMessage } from '../traffic'
 
-export default function AuthModal({ close, authenticated }: { close: () => void; authenticated: (u: UserProfile) => void }) {
+type Props = {
+  close: () => void
+  authenticate: (username: string, password: string, email?: string) => Promise<void>
+}
+
+export default function AuthModal({ close, authenticate }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [register, setRegister] = useState(false)
   const [username, setUsername] = useState('')
@@ -23,9 +26,7 @@ export default function AuthModal({ close, authenticated }: { close: () => void;
     setBusy(true)
     setError('')
     try {
-      const result = register ?
-        await registerUser(username, password, email) : await loginUser(username, password)
-      authenticated(result.user)
+      await authenticate(username, password, register ? email : undefined)
     } catch (err) { setError(errorMessage(err)); setBusy(false) }
   }
   return <dialog ref={dialog} aria-labelledby="auth-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}>

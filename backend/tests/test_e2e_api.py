@@ -159,6 +159,31 @@ def test_model_unavailable(client: TestClient, monkeypatch: pytest.MonkeyPatch) 
     assert result.status_code == 503 and "train_rl" in result.json()["error"]["message"]
 
 
+def test_failed_simulation_write_rolls_back(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.modules.simulation import repository
+    from app.modules.simulation.domain.controllers import SCENARIOS
+
+    credentials = {"username": "rollback", "password": "temporary"}
+    client.post("/api/v1/auth/register", json={**credentials, "email": "rollback@example.com"}).raise_for_status()
+    token = client.post("/api/v1/auth/login", json=credentials).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    body = {"scenario_name": "ns", "arrival_rates": SCENARIOS["ns"]}
+    path = "/api/v1/simulations"
+    create = repository.create
+
+    def fail_after_flush(db, run):
+        assert create(db, run).id is not None
+        raise RuntimeError("Simulated failure after flush")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(repository, "create", fail_after_flush)
+        with pytest.raises(RuntimeError, match="failure after flush"):
+            client.post(path, headers=headers, json=body)
+    assert client.get(path, headers=headers).json()["total"] == 0
+    assert client.post(path, headers=headers, json=body).status_code == 201
+    assert client.get(path, headers=headers).json()["total"] == 1
+
+
 def test_bearer_contract_and_expired_token(client: TestClient) -> None:
     import jwt
     from app.core import config
